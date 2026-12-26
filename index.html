@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Yodas of Kashmir — Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b27;color:#eef6ff;font:15px system-ui}
+header{padding:10px 14px;background:#172b3c;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#wrap{max-width:950px;margin:auto;padding:10px}canvas{display:block;width:100%;height:auto;border:2px solid #7895a8;border-radius:12px;background:#cfe8ef;touch-action:none}
+.panel{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.panel span,.panel button{background:#243c50;color:#fff;border:1px solid #58758c;border-radius:8px;padding:7px 10px}
+button{cursor:pointer}#msg{min-height:24px;color:#ffe49a}.help{font-size:13px;color:#c4d3df;line-height:1.5}
+</style>
+</head>
+<body>
+<header><strong>THE YODAS OF KASHMIR — TEST BUILD</strong><span id="stats">Health 100 · Energy 100 · Coins 0</span></header>
+<div id="wrap">
+<canvas id="game" width="900" height="560"></canvas>
+<div class="panel">
+<button onclick="tool='sword';say('Sword selected')">Sword</button>
+<button onclick="tool='spear';say('Spear selected')">Spear</button>
+<button onclick="tool='axe';say('Axe selected')">Axe</button>
+<button onclick="tool='pickaxe';say('Pickaxe selected')">Pickaxe</button>
+<button onclick="sleep()">Sleep</button><button onclick="buyMedicine()">SR Medicates · Buy medicine (8 coins)</button>
+<button onclick="build()">Build / improve house (10 wood, 5 stone)</button>
+<button onclick="camera()">Switch camera view</button>
+</div>
+<div id="msg">Explore the snowy valley. Collect wood and stone, complete the villager's request, and return home.</div>
+<p class="help"><b>Controls:</b> Arrow keys or WASD to move. On a phone, tap the ground to move. Press Space to use your selected tool. Collect wood from trees with the axe and stone from rocks with the pickaxe. This is a small 2D prototype, not the finished 3D game.</p>
+</div>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d');
+let p={x:450,y:390},health=100,energy=100,coins=0,wood=0,stone=0,day=1,minute=0,tool='sword',cam=0,house=0,med=false;
+let trees=[{x:130,y:150},{x:220,y:300},{x:710,y:160},{x:790,y:340},{x:570,y:110}], rocks=[{x:330,y:180},{x:650,y:420},{x:120,y:430}], foes=[{x:760,y:270,alive:true}];
+let last=performance.now(),dark=false;
+function say(t){document.getElementById('msg').textContent=t}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function move(dx,dy){p.x=Math.max(25,Math.min(875,p.x+dx));p.y=Math.max(65,Math.min(530,p.y+dy));energy=Math.max(0,energy-.04)}
+function act(){let nearTree=trees.find(o=>dist(p,o)<55),nearRock=rocks.find(o=>dist(p,o)<55),foe=foes.find(o=>o.alive&&dist(p,o)<65);
+if(tool==='axe'&&nearTree){trees.splice(trees.indexOf(nearTree),1);wood+=3;say('You collected 3 wood.');}
+else if(tool==='pickaxe'&&nearRock){rocks.splice(rocks.indexOf(nearRock),1);stone+=2;say('You collected 2 stone.');}
+else if((tool==='sword'||tool==='spear')&&foe){foe.alive=false;coins+=4;say('The spooky forest spirit faded away. +4 coins.');}
+else say('Move closer to a tree, rock, or forest spirit and choose the right tool.');}
+function sleep(){if(dist(p,{x:450,y:390})>105){say('Go near your house to sleep.');return}energy=100;health=Math.min(100,health+18);minute=0;day++;foes.forEach(f=>f.alive=true);say('You rested at home. A new day begins.');}
+function buyMedicine(){if(dist(p,{x:80,y:500})>80){say('Visit the SR Medicates shop near the lower-left path.');return}if(coins<8){say('You need 8 coins. Complete the villager task first.');return}coins-=8;health=Math.min(100,health+35);say('Medicine purchased at SR Medicates. Health restored.');}
+function build(){if(dist(p,{x:450,y:390})>100){say('Go to your house first.');return}if(wood>=10&&stone>=5){wood-=10;stone-=5;house++;say('House upgraded! Level '+house+'.');}else say('You need 10 wood and 5 stone to upgrade your house.');}
+function camera(){cam=1-cam;say(cam?'First-person view selected (prototype preview).':'Third-person view selected.')}
+function draw(){
+let night=(minute>=12);x.fillStyle=night?'#172b45':'#c9e6ed';x.fillRect(0,0,900,560);
+x.fillStyle=night?'#263d54':'#e6f0d8';x.fillRect(0,60,900,500);
+ // distant mountain silhouettes
+x.fillStyle=night?'#34465e':'#91aeb7';x.beginPath();x.moveTo(0,180);for(let i=0;i<=900;i+=90)x.lineTo(i,80+(i%180));x.lineTo(900,250);x.lineTo(0,250);x.fill();
+ // river and lake
+x.fillStyle=night?'#315d79':'#68b9d0';x.beginPath();x.moveTo(0,470);x.quadraticCurveTo(250,390,390,455);x.quadraticCurveTo(560,525,720,450);x.quadraticCurveTo(810,410,900,440);x.lineTo(900,560);x.lineTo(0,560);x.fill();
+x.fillStyle='#dceaf0';x.fillRect(0,60,900,12);
+trees.forEach(o=>{x.fillStyle='#6a4934';x.fillRect(o.x-5,o.y,10,28);x.fillStyle=night?'#244a48':'#326e53';x.beginPath();x.arc(o.x,o.y,23,0,7);x.fill()});
+rocks.forEach(o=>{x.fillStyle='#818d92';x.beginPath();x.arc(o.x,o.y,17,0,7);x.fill()});
+ // house
+x.fillStyle='#79583e';x.fillRect(395,350,110,75);x.fillStyle='#503b32';x.beginPath();x.moveTo(380,355);x.lineTo(450,300);x.lineTo(520,355);x.fill();x.fillStyle='#b58a55';x.fillRect(430,385,28,40);x.fillStyle='#6b472b';x.fillRect(465,365,24,20);
+ // shop
+x.fillStyle='#fff1d4';x.fillRect(22,470,120,62);x.fillStyle='#a13d38';x.fillRect(22,470,120,18);x.fillStyle='#222';x.font='13px system-ui';x.fillText('SR Medicates',30,485);
+foes.forEach(f=>{if(f.alive){x.fillStyle=night?'#b9c5df':'#68717e';x.beginPath();x.arc(f.x,f.y,15,0,7);x.fill();x.fillStyle='#e6efff';x.fillRect(f.x-6,f.y-4,4,4);x.fillRect(f.x+3,f.y-4,4,4)}});
+ // player
+x.fillStyle='#b78655';x.fillRect(p.x-11,p.y-25,22,30);x.fillStyle='#302d35';x.beginPath();x.arc(p.x,p.y-31,12,0,7);x.fill();x.fillStyle='#e6e1d5';x.fillRect(p.x-13,p.y-10,26,7);
+x.fillStyle='#f5f5f5';x.font='bold 15px system-ui';x.fillText(night?'Night · Moonrise':'Day · Gulmarg',15,28);
+x.fillStyle='#fff';x.font='14px system-ui';x.fillText('Day '+day+' · '+(night?'Night':'Day')+' · Tool: '+tool,15,50);
+if(night){x.fillStyle='rgba(5,12,30,.24)';x.fillRect(0,60,900,500)}
+}
+function tick(t){let dt=(t-last)/1000;last=t;minute+=(dt/60);if(minute>=24){minute=0;day++}if(minute>12&&minute<12.02)say('Night has fallen. Spooky spirits appear in the valley.');if(minute>=12&&foes.every(f=>!f.alive))foes.push({x:760,y:270,alive:true});if(energy<20)health=Math.max(1,health-.003);draw();document.getElementById('stats').textContent=`Health ${Math.round(health)} · Energy ${Math.round(energy)} · Coins ${coins} · Wood ${wood} · Stone ${stone}`;requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')move(0,-12);if(k==='arrowdown'||k==='s')move(0,12);if(k==='arrowleft'||k==='a')move(-12,0);if(k==='arrowright'||k==='d')move(12,0);if(k===' ')act()});
+c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect(),tx=(e.clientX-r.left)*900/r.width,ty=(e.clientY-r.top)*560/r.height;let dx=tx-p.x,dy=ty-p.y;if(Math.hypot(dx,dy)>35){let n=Math.hypot(dx,dy);move(dx/n*28,dy/n*28)}else act()});
+requestAnimationFrame(tick);
+</script>
+</body></html>
